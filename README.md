@@ -1,83 +1,121 @@
 # SmartTask AI — AI-Powered Task Management and Productivity Platform
 
-Spring Boot 3.3.5 (Java 17+) + MySQL 8 + React 18 (Vite 5). Versions are pinned in `backend/pom.xml` and `frontend/package.json`.
+A full-stack web application that helps users manage tasks, track deadlines, break big goals into small steps using AI, create study plans, and monitor productivity from a dashboard.
 
-> **Status:** see [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) for exactly what was and was not verified.
+![Java](https://img.shields.io/badge/Java-17%2B-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F)
+![React](https://img.shields.io/badge/React-18-61DAFB)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
 
-## 1. Prerequisites
-| Tool | Version | Check |
-|---|---|---|
-| JDK | 17 or 21 | `java -version` |
-| Maven | 3.9+ | `mvn -v` |
-| Node.js + npm | 18+ (20/22 fine) | `node -v` ; `npm -v` |
-| MySQL Server + Workbench | 8.x | open Workbench |
+## Features
 
-Install: JDK from adoptium.net (tick "Set JAVA_HOME"); Maven: unzip from maven.apache.org, add its `bin` folder to PATH (or `winget install Apache.Maven`); Node from nodejs.org (LTS).
+- **Authentication:** registration, login, BCrypt password hashing, JWT-protected APIs
+- **Task management:** create, view, edit, delete tasks; priority (Low/Medium/High), status (To do/In progress/Completed), category, start/due dates, estimated/actual duration
+- **Search, filter, sort:** by title, status, priority, category; sort by due date, priority or creation date
+- **AI task breakdown:** turn a goal such as "Prepare for my Java interview in 7 days" into actionable tasks; review before saving
+- **AI study planner:** enter goal, hours per day, number of days and topics to get a day-wise plan; save it and track completion
+- **Productivity dashboard:** total / pending / in-progress / completed / overdue tasks, completion %, due-soon list, recent tasks, 7-day activity chart (all from your own data)
+- **Profile and settings:** update name and daily goal, change password
+- **Responsive UI:** sidebar on desktop, bottom navigation on mobile, loading and empty states, toast messages, confirmation before delete
+- **User isolation:** every user can access only their own tasks and study plans
 
-## 2. Create the database (MySQL Workbench)
-1. Open Workbench, connect to your local server.
-2. File → Open SQL Script → `database/schema.sql` → click the lightning bolt (Execute).
-3. Optional demo data: run `database/sample-data.sql` (login `demo@smarttask.local` / `Demo@12345`).
-(Alternatively just create the empty schema `CREATE DATABASE smarttask_ai;` and Hibernate creates the tables on first start.)
+## Tech Stack
 
-## 3. Configure environment variables (PowerShell, backend window)
-Run from any folder, in the **same PowerShell window** you start the backend from:
+| Layer | Technologies |
+|---|---|
+| Backend | Java 17+, Spring Boot 3.3.5, Spring Web, Spring Data JPA, Hibernate, Spring Security, JWT (jjwt), Bean Validation, Maven |
+| Frontend | React 18, Vite, React Router, Axios, HTML5, CSS3 |
+| Database | MySQL 8 |
+| AI | Any OpenAI-compatible chat-completions API (configurable via environment variables) |
+| Testing | JUnit 5, Spring Boot Test, MockMvc, H2 (in-memory, tests only) |
+
+## Project Structure
+
+```
+SmartTask-AI/
+├── backend/      Spring Boot REST API (controller, service, repository, entity, dto, security, ai, config, exception)
+├── frontend/     React + Vite application (pages, components, layouts, services, context, utils)
+├── database/     schema.sql, sample-data.sql
+├── docs/         API, database and architecture documentation
+├── .env.example  Environment variable template
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
+JDK 17 or 21, Maven 3.9+, Node.js 18+, MySQL 8 (+ MySQL Workbench).
+
+### 1. Database
+Run `database/schema.sql` in MySQL Workbench (optional demo data: `database/sample-data.sql`).
+
+### 2. Backend (PowerShell)
 ```powershell
 $env:DB_PASSWORD = "your-mysql-password"
-$env:DB_USERNAME = "root"
-$env:JWT_SECRET  = "put-a-random-string-of-32-or-more-characters-here"
-# AI (optional but needed for real AI output):
-$env:AI_API_KEY  = "your-provider-key"
-# $env:AI_BASE_URL = "https://api.openai.com/v1"   # any OpenAI-compatible endpoint
-# $env:AI_MODEL    = "gpt-4o-mini"
-```
-Without `AI_API_KEY` the AI pages show: "AI is not configured..." For UI testing only, `$env:AI_FALLBACK_ENABLED = "true"` returns a template clearly labelled **not AI-generated**.
-
-## 4. Run the backend
-```powershell
-cd SmartTask-AI\backend
+$env:JWT_SECRET  = "a-random-string-of-at-least-32-characters"
+$env:AI_API_KEY  = "your-ai-provider-key"     # optional, needed for real AI output
+cd backend
 mvn spring-boot:run
 ```
-API runs at http://localhost:8080.
+Backend runs at `http://localhost:8080`.
 
-## 5. Run the frontend (second PowerShell window)
+### 3. Frontend (new terminal)
 ```powershell
-cd SmartTask-AI\frontend
+cd frontend
 copy .env.example .env
 npm install
 npm run dev
 ```
-Open http://localhost:5173.
+Open `http://localhost:5173`, register an account and start adding tasks.
 
-## 6. Try each feature
-1. **Register** → you are logged in. **Log out / Log in** via sidebar.
-2. **Tasks** → New task, edit, change status, search/filter/sort, delete (asks to confirm).
-3. **AI Breakdown** → enter a goal, review, untick items, "Save selected as tasks".
-4. **Study Planner** → goal, hours/day, days, topics → generate → save → **My Plans** (tick items to track completion, rename, delete).
-5. **Dashboard** → counts, completion %, due-soon list, 7-day chart (all from your data).
-6. **Profile** → change name/daily goal/password.
-
-## 7. Tests and build
+### Tests and build
 ```powershell
-cd SmartTask-AI\backend ; mvn test          # uses in-memory H2, no MySQL needed
-cd SmartTask-AI\frontend ; npm run build
+cd backend ; mvn test
+cd frontend ; npm run build
 ```
 
-## 8. Troubleshooting
-| Problem | Fix |
-|---|---|
-| `Could not resolve placeholder 'DB_PASSWORD'` / `JWT_SECRET` | Set the env vars in the same window you run `mvn` from. |
-| `JWT_SECRET must be set and at least 32 characters` | Use a longer secret. |
-| `Access denied for user 'root'` | Wrong `DB_USERNAME`/`DB_PASSWORD`. |
-| `Unknown database 'smarttask_ai'` | Run `schema.sql` or `CREATE DATABASE smarttask_ai;`. |
-| Browser shows CORS error | Frontend origin must match `CORS_ORIGINS` (default `http://localhost:5173`). |
-| "Cannot reach the server" in UI | Backend not running, or wrong `VITE_API_BASE_URL` in `frontend/.env`. |
-| AI returns 503 | Missing/invalid `AI_API_KEY`, wrong `AI_BASE_URL`/`AI_MODEL`, or provider quota. |
-| Port 8080 busy | `$env:PORT = "8081"` and update `VITE_API_BASE_URL`. |
+## Environment Variables
 
-## 9. Security notes
-- Passwords: BCrypt. JWT: HS256, signed with `JWT_SECRET`, expires after `JWT_EXPIRATION_MINUTES` (default 120).
-- **Token storage:** the frontend keeps the JWT in `localStorage` for simplicity. Trade-off: any XSS bug could read it; an httpOnly cookie avoids that but needs CSRF protection. React escapes output by default, but this app has had no formal security review — do not treat it as production-ready.
-- Logout is client-side (stateless JWT); a stolen token stays valid until it expires.
-- Every task/plan query is filtered by the logged-in user id; other users' records return 404.
-- The AI key lives only in the backend environment.
+| Variable | Purpose |
+|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL connection |
+| `JWT_SECRET` | JWT signing key (32+ characters) |
+| `JWT_EXPIRATION_MINUTES` | Token lifetime (default 120) |
+| `CORS_ORIGINS` | Allowed frontend origin (default `http://localhost:5173`) |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | AI provider settings |
+| `AI_FALLBACK_ENABLED` | `true` returns a clearly labelled offline template when no AI key is set (testing only) |
+
+Never commit real passwords or API keys. The AI key stays on the backend and is never sent to the browser.
+
+## API Overview
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /api/auth/register`, `POST /api/auth/login` |
+| Tasks | `POST/GET /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, `PATCH /api/tasks/{id}/status` |
+| Dashboard | `GET /api/dashboard/summary`, `GET /api/dashboard/weekly-productivity` |
+| AI | `POST /api/ai/breakdown`, `POST /api/ai/study-plan` |
+| Study plans | `POST/GET /api/study-plans`, `GET/PUT/DELETE /api/study-plans/{id}` |
+| Profile | `GET/PUT /api/users/me`, `PUT /api/users/me/password` |
+
+Full details: [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)
+
+## Security Notes
+
+- Passwords are hashed with BCrypt; APIs are protected with signed, expiring JWTs
+- Task and study-plan queries are always filtered by the logged-in user
+- CORS is restricted to the configured frontend origin
+- The JWT is stored in the browser's `localStorage` for simplicity (an XSS bug could expose it); logout is client-side only
+- This is a learning/portfolio project and has not had a formal security review
+
+## Limitations and Future Improvements
+
+- No email or push notifications (only in-app due-soon and overdue indicators)
+- No refresh tokens or rate limiting
+- Frontend automated tests not yet added
+- Possible additions: Docker setup, calendar view, task reminders, drag-and-drop board
+
+## Author
+
+**Sami Hussain** — Java Full Stack Developer
+[GitHub](https://github.com/ssamihusain2112) · [LinkedIn](https://www.linkedin.com/in/sami-hussain-033208377/)
